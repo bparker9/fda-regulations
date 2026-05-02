@@ -11,7 +11,6 @@ from qdrant_client import AsyncQdrantClient
 from qdrant_client.models import Distance, VectorParams, PointStruct, SparseVectorParams, Modifier
 from fastembed import TextEmbedding, SparseTextEmbedding
 from fda_regulations.common.schemas import (
-    AppSettings,
     FDAUrl, 
     FDAHeader, 
     FDARequestBody,
@@ -270,7 +269,7 @@ async def process_and_upsert(
                         "values": sv.values.tolist()
                     }
                 },
-                payload=r["record"]
+                payload=r
             )
             for r, dv, sv in zip(batch, d_vecs, s_vecs)
         ]
@@ -377,6 +376,7 @@ async def run_ingestion(
             try:
                 record = json.loads(line)
                 if not all(k in record for k in ["id", "vector_text", "record"]):
+                    logger.warning("One of these missing from record: 'id', 'vector_text', 'record'.")
                     continue
                 
                 current_batch.append(record)

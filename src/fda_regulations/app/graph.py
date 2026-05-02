@@ -1,5 +1,6 @@
 import os
 import json
+import logging
 from pydantic import HttpUrl
 from dataclasses import dataclass
 from typing import TypedDict, List, Dict
@@ -13,6 +14,7 @@ from fastembed import TextEmbedding, SparseTextEmbedding
 from fastembed.rerank.cross_encoder import TextCrossEncoder
 
 os.environ["OPENAI_API_KEY"] = "local"
+logger = logging.getLogger(__name__)
 
 @dataclass
 class ComplianceContext:
@@ -117,17 +119,14 @@ class ComplianceGraph:
         query = state["query"]
         docs = state["candidates"] 
         reranker = runtime.context.reranker
-
         if not docs:
             return {"documents": []}
-
         passages = [d.get("vector_text", "") for d in docs]
-
+        if any(not p for p in passages):
+            logger.warning("Failed to retrieve field 'vector_text' from point payload")
         scores = list(reranker.rerank(query, passages))
-
         scored_docs = sorted(zip(docs, scores), key=lambda x: x[1], reverse=True)
         top_docs = [d for d, _ in scored_docs[:runtime.context.top_k_final]]
-
         return {"final": top_docs}
 
     async def analyze(
