@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llama-deployment
+  labels:
+    app: llama
+  namespace: fda-regulations
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: llama
+  template:
+    metadata:
+      labels:
+        app: llama
+    spec:
+      containers:
+        - name: llama-server
+          image: ghcr.io/ggml-org/llama.cpp:server
+          args:
+            - --model
+            - /data/cache/llms/Qwen3-4B-UD-Q4_K_XL.gguf
+            - --temp 
+            - "0.0"
+            - --top-k
+            - "20"
+            - --min-p
+            - "0.0"
+            - --top-p
+            - "0.8"
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8080"
+            - --ctx-size 
+            - "8000"
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              memory: 5Gi
+            limits:
+              memory: 7Gi
+
+          # Checks to see if the application has started up
+          # Once started, the other probes begin
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 15
+
+          # Checks to see if the application can handle requests right now
+          # If not, pod is removed from Service endpoints
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          # Checks to see if the application is still functioning
+          # If not, kubernetes restarts the container
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+
+          volumeMounts:
+            - name: llm-cache
+              mountPath: /data/cache/llms
+      volumes:
+        - name: llm-cache
+          hostPath:
+            path: /mnt/volumes/fda-regulations/data/cache/llms
+            type: Directory

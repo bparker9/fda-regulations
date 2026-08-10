@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fda-app-deployment
+  labels:
+    app: fda-app
+  namespace: fda-regulations
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: fda-app
+  template:
+    metadata:
+      labels:
+        app: fda-app
+    spec:
+      containers:
+        - name: fda-app
+          image: fda-app:0.1.0
+          ports:
+          - containerPort: 8000
+          volumeMounts:
+            - name: embeddings-cache
+              mountPath: /data/cache/embeddings
+      volumes:
+        - name: embeddings-cache
+          hostPath:
+            path: /mnt/volumes/fda-regulations/data/cache/embeddings
+            type: Directory
