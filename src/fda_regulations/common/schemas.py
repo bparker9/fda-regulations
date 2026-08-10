@@ -140,7 +140,7 @@ class FDARecordProcessed(BaseModel):
 
 class QdrantSettings(BaseSettings):
     mode: Literal["local", "remote"] = Field(default = "remote")
-    host: str | None = Field(default = "qdrant")
+    host: str | None = Field(default = "qdrant-service")
     port: int | None = Field(default = 6333)
     path: DirectoryPath | None = Field(default = None)
     model_config = SettingsConfigDict(env_prefix = "qdrant_")
@@ -165,13 +165,18 @@ class Response(BaseModel):
 class AppSettings(BaseSettings):
     
     # data/store stuff
-    data_path: DirectoryPath | NewPath = Field(default = "/data/dataset")
-    cache_path: DirectoryPath | NewPath = Field(default = "/data/cache")
+
+    # temporarily easing type checks for data_path and cache_path
+    # primary app only requires embeddings
+    data_path: str = Field(default = "/data/dataset")
+    cache_path: str = Field(default = "/data/cache")
+    embeddings_path: DirectoryPath | NewPath = Field(default = "/data/cache/embeddings")
+
     collection_name: str = Field(default = "inspections_citations")
     
     # models
-    llm_url: HttpUrl = Field(default = "http://llama:8080/v1")
-    llm_download_link: HttpUrl = Field(default = "https://huggingface.co/unsloth/Qwen3-8B-GGUF/resolve/main/Qwen3-8B-UD-Q4_K_XL.gguf")
+    llm_url: HttpUrl = Field(default = "http://llama-service:8080/v1")
+    llm_download_link: HttpUrl = Field(default = "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-UD-Q4_K_XL.gguf")
     dense_embedding_model: str = Field(default = "BAAI/bge-small-en-v1.5")
     sparse_embedding_model: str = Field(default ="prithivida/Splade_PP_en_v1")
     reranker_model: str = Field(default = "BAAI/bge-reranker-base")

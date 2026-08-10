@@ -37,7 +37,7 @@ services:
     command: ["uv", "run", "python", "-m", "fda_regulations.pipeline.pipeline", "validate"]
 
   # qdrant database
-  qdrant:
+  qdrant-service:
     image: qdrant/qdrant:latest
     deploy:
       resources:
@@ -54,22 +54,22 @@ services:
       - internal
 
   # llama.cpp container for hosting the LLM service
-  llama:
+  llama-service:
     container_name: fda_llm
     image: ghcr.io/ggml-org/llama.cpp:server
     deploy:
       resources:
         limits:
-          memory: 15G
-        reservations:
           memory: 8G
+        reservations:
+          memory: 5G
     volumes:
       - ./data/cache/llms:/data/cache/llms
     depends_on:
       validate:
         condition: service_completed_successfully
     command: >
-      --model /data/cache/llms/Qwen3-8B-UD-Q4_K_XL.gguf
+      --model /data/cache/llms/Qwen3-4B-UD-Q4_K_XL.gguf
       --temp 0.0
       --top-k 20
       --min-p 0.0

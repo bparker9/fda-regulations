@@ -30,12 +30,13 @@ async def download_llm(link: HttpUrl, destination: NewPath) -> None:
     try:
         link = str(link)
         logger.info(f"Starting download from {link}. This might take awhile.")
-        with httpx.stream("GET", link, follow_redirects=True) as response:
-            response.raise_for_status()
-            
-            with destination.open("wb") as f:
-                for chunk in response.iter_bytes(chunk_size=8192):
-                    f.write(chunk)
+        timeout = httpx.Timeout(connect = 30.0, read = 300.0, write = 30.0, pool = 30.0)
+        async with httpx.AsyncClient(follow_redirects = True, timeout = timeout) as client:
+            async with client.stream("GET", link) as response:
+                response.raise_for_status()
+                with destination.open("wb") as f:
+                    async for chunk in response.aiter_bytes(chunk_size=8192):
+                        f.write(chunk)
                     
         logger.info(f"Download completed successfully: {destination}")
         

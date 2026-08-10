@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
     #     logger.exception("Fatal error in pipeline setup()")
     #     raise
 
-    embeddings_path = settings.cache_path / "embeddings"
+    embeddings_path = settings.embeddings_path
     dense_encoder = TextEmbedding(model_name=settings.dense_embedding_model, cache_dir = str(embeddings_path))
     app.state.dense_encoder = dense_encoder
 
@@ -108,8 +108,9 @@ async def query_engine(request: Request, body: Query) -> Response:
                 references = result["final"]
             )
         
-    except Exception as e:
-        logger.error(f"Workflow execution failed: {e}")
+    except Exception:
+        # logger.error(f"Workflow execution failed: {e}", exc_info = True)
+        logger.exception("Workflow execcution failed")
         raise HTTPException(
             status_code=500, 
             detail="An error occurred during analysis."
